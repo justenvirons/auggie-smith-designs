@@ -1,0 +1,62 @@
+---
+title: ""
+pagetitle: "Handmade Crafts & Custom Orders"
+page-layout: full
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("R/components.R")
+catalog <- load_catalog()
+```
+
+```{r}
+#| label: hero
+hero_section(
+  seed            = "auggie-designs-hero",
+  name            = "Auggie Smith Designs",
+  tagline         = "Handmade · Made to Order · One of a Kind",
+  cta_label       = "Shop the Collection",
+  cta_href        = "shop.html",
+  secondary_label = "Request a Custom Piece",
+  secondary_href  = "custom-orders.html"
+)
+```
+
+```{r}
+#| label: featured
+featured <- catalog$products[catalog$products$featured %in% TRUE, ]
+tagList(
+  section_heading("Featured Pieces", "Small batches, finished by hand"),
+  product_grid(featured),
+  cta_block("Browse the Full Shop", "shop.html", muted = TRUE)
+)
+```
+
+```{r}
+#| label: custom-teaser
+tags$div(
+  class = "band",
+  section_heading("Made for You", "Commissions, gifts, and one-offs"),
+  steps_strip(list(
+    list(title = "Tell me the idea",
+         text  = "Share what you have in mind, a budget, and when you need it."),
+    list(title = "Agree on a design",
+         text  = "I’ll reply with a sketch or mock-up and a firm quote."),
+    list(title = "Made and delivered",
+         text  = "A deposit starts the work. Pick up locally or have it shipped.")
+  )),
+  cta_block("Start a Custom Order", "custom-orders.html")
+)
+```
+
+```{r}
+#| label: photo-link
+tags$div(
+  class = "crosslink",
+  tags$p("Many pieces start as photographs."),
+  tags$a(href = PHOTOGRAPHY_URL, class = "btn-photo btn-photo-muted",
+         "Visit Auggie Smith Photography")
+)
+```

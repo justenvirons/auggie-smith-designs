@@ -1,0 +1,25 @@
+---
+title: ""
+pagetitle: "Order Confirmed"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("R/components.R")
+```
+
+```{r}
+#| label: confirmed
+tags$div(
+  class = "contact-container",
+  section_heading("Thank You", "Your order is in"),
+  tags$p(style = "margin-top:2.5rem;",
+    "A receipt is on its way to your email. I’ll send another note when your",
+    "order ships or is ready for pickup."),
+  tags$p(id = "demo-note", class = "form-hint", hidden = NA,
+    "Demo mode: no payment was taken. Set checkoutMode to \"stripe\" in assets/js/config.js to go live."),
+  tags$div(style = "margin-top:3rem;",
+    tags$a(href = "shop.html", class = "btn-photo btn-photo-muted", "Back to the Shop"))
+)
+```

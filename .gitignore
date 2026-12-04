@@ -1,3 +1,11 @@
+# Quarto project
+*.Rproj
+
+# Quarto output
+_site/
+_freeze/
+.quarto/
+
 # History files
 .Rhistory
 .Rapp.history
@@ -38,7 +46,6 @@ vignettes/*.pdf
 
 # R Environment Variables
 .Renviron
-.env
 
 # pkgdown site
 docs/
@@ -49,7 +56,10 @@ po/*~
 # RStudio Connect folder
 rsconnect/
 
-# compiled code 
-src/*.o
-src/*.so
-src/*.dll
+/.quarto/
+**/*.quarto_ipynb
+
+# Custom-order requests saved by the API
+orders/
+# Real API secrets
+*.env

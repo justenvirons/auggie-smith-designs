@@ -1,0 +1,56 @@
+project:
+  type: website
+  output-dir: _site
+  resources:
+    - assets/
+    - data/catalog.json
+  render:
+    - "*.qmd"
+
+website:
+  title: "Auggie Smith Designs"
+  site-url: "http://www.auggie-smith-designs.com"
+  navbar:
+    background: dark
+    foreground: light
+    left:
+      - href: index.qmd
+        text: Home
+      - href: shop.qmd
+        text: Shop
+      - href: custom-orders.qmd
+        text: Custom Orders
+      - href: about.qmd
+        text: About
+      - href: contact.qmd
+        text: Contact
+    right:
+      - text: Photography
+        href: "http://www.auggie-smith-photography.com"
+        aria-label: Auggie Smith Photography
+      - icon: instagram
+        href: "https://www.instagram.com/auggie_smithphotography"
+        aria-label: Instagram
+      - icon: bag
+        text: Cart
+        href: cart.qmd
+        aria-label: Cart
+  page-footer:
+    background: dark
+    center: "© 2026 Auggie Smith Designs &nbsp;·&nbsp; Handmade in Oak Park, IL &nbsp;·&nbsp; <a href='http://www.auggie-smith-photography.com'>Auggie Smith Photography</a>"
+
+execute:
+  echo: false
+  warning: false
+  message: false
+
+format:
+  html:
+    theme: darkly
+    css: styles.css
+    toc: false
+    lightbox: true
+    include-in-header:
+      - text: |
+          <script src="/assets/js/config.js"></script>
+          <script src="/assets/js/cart.js" defer></script>

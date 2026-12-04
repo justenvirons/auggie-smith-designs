@@ -1,1 +1,74 @@
-# auggie-smith-designs
+# Auggie Smith Designs
+
+Companion site to [Auggie Smith Photography](https://github.com/justenvirons/auggie-smith-photography)
+for advertising, ordering, and paying for handmade crafts. Built the same way as the
+photography site (Quarto + R/htmltools, `darkly` theme, shared typography) and meant to
+run on the same Ubuntu/nginx server.
+
+## Pages
+
+| Page | File | What it does |
+|---|---|---|
+| Home | `index.qmd` | Hero, featured pieces, how custom orders work, link to the photography site |
+| Shop | `shop.qmd` | Product grid by category with Add to Cart |
+| Custom Orders | `custom-orders.qmd` | Request form (idea, budget, date, reference) |
+| Cart | `cart.qmd` | Cart from `localStorage`, Checkout button |
+| Order Confirmed | `order-confirmed.qmd` | Stripe success / demo landing page |
+| About, Contact | `about.qmd`, `contact.qmd` | Bio, contact details |
+
+## Layout
+
+```
+_quarto.yml            site config, navbar (links to the photography site)
+styles.css             base styles copied from the photography site + shop/form/cart styles
+R/components.R         htmltools helpers (hero, headings, product cards)
+data/catalog.json      products and prices: the single source of truth
+assets/js/config.js    public settings: checkout mode, API endpoints
+assets/js/cart.js      cart, checkout, custom-order form
+api/plumber.R          order API: /checkout (Stripe) and /custom-order
+deploy/                nginx block, systemd unit, env example
+```
+
+## Editing products
+
+Edit `data/catalog.json`. Prices are in cents. `seed` picks a placeholder image from
+picsum.photos; replace with real photos when ready. Re-render with `quarto render`.
+
+## Payments and orders
+
+The site ships in **demo mode**: Checkout skips payment and the custom-order form only
+shows a thank-you. To go live:
+
+1. Create a Stripe account and copy the secret key into
+   `/etc/auggie-smith-designs/designs-api.env` (see `deploy/designs-api.env.example`).
+   Start with a `sk_test_` key.
+2. Start the API (`deploy/designs-api.service`).
+3. In `assets/js/config.js` set `checkoutMode: "stripe"` and
+   `customOrderEndpoint: "/api/custom-order"`, then re-render.
+
+Checkout uses Stripe Checkout (hosted page), so card details never touch this server.
+The API re-prices every cart from `data/catalog.json`. Custom-order requests are saved as
+JSON files in `ORDERS_DIR`. Deposits for custom work can be sent as Stripe Payment Links.
+
+## Local preview
+
+```bash
+quarto preview                       # site
+Rscript api/run.R                    # API on 127.0.0.1:8765 (optional)
+```
+
+R packages: `htmltools`, `jsonlite`, `knitr`, `rmarkdown`; for the API also `plumber`, `httr2`.
+
+## Deploying next to the photography site
+
+```bash
+sudo git clone https://github.com/justenvirons/auggie-smith-designs /srv/auggie-smith-designs
+cd /srv/auggie-smith-designs && quarto render
+sudo cp deploy/nginx-auggie-smith-designs.conf /etc/nginx/sites-available/auggie-smith-designs
+sudo ln -s /etc/nginx/sites-available/auggie-smith-designs /etc/nginx/sites-enabled/
+sudo certbot --nginx -d auggie-smith-designs.com -d www.auggie-smith-designs.com
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Point the domain's DNS at the same server first. The API service is optional until
+payments go live.
