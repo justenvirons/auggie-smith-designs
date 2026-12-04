@@ -1,11 +1,13 @@
 # Auggie Smith Designs — order API (plumber)
 #
-# Two endpoints, served behind nginx at /api/ (see deploy/):
-#   POST /api/checkout      cart -> Stripe Checkout Session URL
-#   POST /api/custom-order  custom-order request -> saved as JSON
+# Endpoints, served behind nginx at /api/ (see deploy/):
+#   POST /api/checkout        cart -> Stripe Checkout Session URL
+#   POST /api/stripe-webhook  Stripe event -> paid order saved as JSON
+#   POST /api/custom-order    custom-order request -> saved as JSON
 #
 # Configuration comes from the environment (deploy/designs-api.env):
-#   STRIPE_SECRET_KEY   sk_test_... or sk_live_...  (required for /checkout)
+#   STRIPE_SECRET_KEY      sk_test_... or sk_live_...  (required for /checkout)
+#   STRIPE_WEBHOOK_SECRET  whsec_...  (required for /stripe-webhook)
 #   SITE_URL            e.g. https://www.auggie-smith-designs.com
 #   ORDERS_DIR          where custom-order requests are written
 #
@@ -14,6 +16,7 @@
 library(plumber)
 library(jsonlite)
 library(httr2)
+library(openssl)
 
 `%||%` <- function(a, b) if (is.null(a)) b else a
 
@@ -53,6 +56,7 @@ function(req, res) {
     `automatic_tax[enabled]` = "false"
   )
 
+  summary <- character(0)
   for (i in seq_len(nrow(items))) {
     p   <- products[products$id == items$id[i], ]
     qty <- suppressWarnings(as.integer(items$quantity[i]))
@@ -66,7 +70,10 @@ function(req, res) {
     form[[paste0(k, "[price_data][unit_amount]")]]           <- p$price_cents
     form[[paste0(k, "[price_data][product_data][name]")]]    <- p$name
     form[[paste0(k, "[price_data][product_data][metadata][product_id]")]] <- p$id
+    summary <- c(summary, sprintf("%s x%d", p$id, qty))
   }
+  # Stripe metadata values are capped at 500 characters.
+  form[["metadata[cart]"]] <- substr(paste(summary, collapse = ", "), 1, 500)
 
   resp <- tryCatch(
     request("https://api.stripe.com/v1/checkout/sessions") |>
@@ -87,6 +94,43 @@ function(req, res) {
     return(list(error = out$error$message %||% "Stripe error"))
   }
   list(url = out$url)
+}
+
+#* Receive Stripe events. Records paid orders from checkout.session.completed.
+#* Register https://<site>/api/stripe-webhook in the Stripe dashboard.
+#* @post /stripe-webhook
+#* @serializer unboxedJSON
+function(req, res) {
+  secret <- Sys.getenv("STRIPE_WEBHOOK_SECRET")
+  if (!nzchar(secret)) { res$status <- 503; return(list(error = "Webhook not configured")) }
+
+  payload <- if (!is.null(req$bodyRaw)) rawToChar(req$bodyRaw) else req$postBody
+  if (!verify_stripe_signature(payload, req$HTTP_STRIPE_SIGNATURE %||% "", secret)) {
+    res$status <- 400
+    return(list(error = "Invalid signature"))
+  }
+
+  event <- fromJSON(payload, simplifyVector = FALSE)
+  if (identical(event$type, "checkout.session.completed")) {
+    s <- event$data$object
+    order <- list(
+      session_id     = s$id,
+      payment_status = s$payment_status,
+      amount_total   = s$amount_total,
+      currency       = s$currency,
+      email          = s$customer_details$email %||% "",
+      name           = s$customer_details$name %||% "",
+      shipping       = s$shipping_details %||% s$collected_information$shipping_details,
+      cart           = s$metadata$cart %||% "",
+      created        = event$created
+    )
+    dir <- file.path(ORDERS_DIR, "paid")
+    dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+    # Named by session id, so a retried event overwrites rather than duplicates.
+    write_json(order, file.path(dir, paste0(gsub("[^A-Za-z0-9_]", "", s$id), ".json")),
+               auto_unbox = TRUE, pretty = TRUE, null = "null")
+  }
+  list(received = TRUE)
 }
 
 #* Save a custom-order request.
@@ -113,6 +157,17 @@ function(req, res) {
                     format(Sys.time(), "%Y%m%d-%H%M%S"), random_id()))
   write_json(rec, file, auto_unbox = TRUE, pretty = TRUE)
   list(ok = TRUE)
+}
+
+#' Check a Stripe-Signature header ("t=...,v1=...") against the raw body.
+verify_stripe_signature <- function(payload, header, secret, tolerance = 300) {
+  parts <- strsplit(strsplit(header, ",")[[1]], "=")
+  ts    <- unlist(lapply(parts, function(p) if (p[1] == "t") p[2]))
+  sigs  <- unlist(lapply(parts, function(p) if (p[1] == "v1") p[2]))
+  if (length(ts) != 1 || length(sigs) == 0) return(FALSE)
+  if (abs(as.numeric(Sys.time()) - as.numeric(ts)) > tolerance) return(FALSE)
+  expected <- as.vector(as.character(sha256(charToRaw(paste0(ts, ".", payload)), key = secret)))
+  expected %in% sigs
 }
 
 random_id <- function() paste(sample(c(letters, 0:9), 6, TRUE), collapse = "")

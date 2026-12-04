@@ -25,7 +25,7 @@ R/components.R         htmltools helpers (hero, headings, product cards)
 data/catalog.json      products and prices: the single source of truth
 assets/js/config.js    public settings: checkout mode, API endpoints
 assets/js/cart.js      cart, checkout, custom-order form
-api/plumber.R          order API: /checkout (Stripe) and /custom-order
+api/plumber.R          order API: /checkout, /stripe-webhook, /custom-order
 deploy/                nginx block, systemd unit, env example
 ```
 
@@ -33,6 +33,7 @@ deploy/                nginx block, systemd unit, env example
 
 Edit `data/catalog.json`. Prices are in cents. `seed` picks a placeholder image from
 picsum.photos; replace with real photos when ready. Re-render with `quarto render`.
+
 
 ## Payments and orders
 
@@ -42,13 +43,18 @@ shows a thank-you. To go live:
 1. Create a Stripe account and copy the secret key into
    `/etc/auggie-smith-designs/designs-api.env` (see `deploy/designs-api.env.example`).
    Start with a `sk_test_` key.
-2. Start the API (`deploy/designs-api.service`).
-3. In `assets/js/config.js` set `checkoutMode: "stripe"` and
+2. In the Stripe dashboard add a webhook endpoint
+   `https://www.auggie-smith-designs.com/api/stripe-webhook` for the
+   `checkout.session.completed` event, and put its signing secret in
+   `STRIPE_WEBHOOK_SECRET`.
+3. Start the API (`deploy/designs-api.service`).
+4. In `assets/js/config.js` set `checkoutMode: "stripe"` and
    `customOrderEndpoint: "/api/custom-order"`, then re-render.
 
 Checkout uses Stripe Checkout (hosted page), so card details never touch this server.
 The API re-prices every cart from `data/catalog.json`. Custom-order requests are saved as
-JSON files in `ORDERS_DIR`. Deposits for custom work can be sent as Stripe Payment Links.
+JSON files in `ORDERS_DIR`. Paid orders arrive through the signed webhook and are saved
+to `ORDERS_DIR/paid/<session id>.json` (customer, shipping address, cart, total). Deposits for custom work can be sent as Stripe Payment Links.
 
 ## Local preview
 
