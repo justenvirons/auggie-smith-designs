@@ -7,7 +7,6 @@ pagetitle: "Cart"
 #| label: setup
 #| include: false
 source("R/components.R")
-catalog <- load_catalog()
 ```
 
 ```{r}
@@ -24,7 +23,6 @@ tags$div(
     tags$p(class = "form-hint", "Shipping and state sales tax are calculated at checkout."),
     tags$p(class = "form-hint", tags$i(class = "bi bi-tag"),
       " Have a coupon code? Enter it on the secure payment page."),
-    charity_note(catalog, compact = TRUE),
     tags$button(id = "checkout-btn", type = "button", class = "btn-photo", "Checkout"),
     tags$p(class = "form-status", id = "checkout-status", role = "status", `aria-live` = "polite"),
     tags$p(class = "secure-note",

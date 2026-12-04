@@ -118,20 +118,3 @@ steps_strip <- function(steps) {
   do.call(tags$div, c(list(class = "steps"), items))
 }
 
-# ── Charity pledge ─────────────────────────────────────────────────────────────
-
-#' One-line pledge text, built from the "charity" block in data/catalog.json.
-charity_text <- function(catalog = load_catalog()) {
-  ch <- catalog$charity
-  sprintf("%d%% of the pre-tax price of every order goes to select charities, including %s in %s.",
-          ch$percent, ch$name, ch$location)
-}
-
-#' Pledge banner used on the home page and in the cart.
-charity_note <- function(catalog = load_catalog(), compact = FALSE) {
-  tags$div(
-    class = if (compact) "charity-note compact" else "charity-note",
-    tags$i(class = "bi bi-heart", `aria-hidden` = "true"),
-    tags$p(charity_text(catalog))
-  )
-}

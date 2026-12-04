@@ -37,7 +37,7 @@ website:
         aria-label: Cart
   page-footer:
     background: dark
-    center: "© 2026 Auggie Smith Designs &nbsp;·&nbsp; Handmade in Oak Park, IL &nbsp;·&nbsp; 10% of pre-tax sales go to Beyond Hunger and other local charities &nbsp;·&nbsp; <a href='http://www.auggie-smith-photography.com'>Auggie Smith Photography</a>"
+    center: "© 2026 Auggie Smith Designs &nbsp;·&nbsp; Handmade in Oak Park, IL &nbsp;·&nbsp; <a href='http://www.auggie-smith-photography.com'>Auggie Smith Photography</a>"
 
 execute:
   echo: false

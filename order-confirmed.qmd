@@ -17,8 +17,6 @@ tags$div(
   tags$p(style = "margin-top:2.5rem;",
     "A receipt is on its way to your email. I’ll send another note when your",
     "order ships or is ready for pickup."),
-  tags$p(class = "form-hint", style = "margin-top:1.5rem;",
-    "Thank you for supporting Beyond Hunger: 10% of this order\u2019s pre-tax price goes to charity."),
   tags$p(id = "demo-note", class = "form-hint", hidden = NA,
     "Demo mode: no payment was taken. Set checkoutMode to \"stripe\" in assets/js/config.js to go live."),
   tags$div(style = "margin-top:3rem;",

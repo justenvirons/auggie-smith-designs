@@ -36,13 +36,6 @@ tags$div(
     tags$li("Local pickup in Oak Park, or shipping anywhere in the U.S.")
   ),
 
-  tags$h2("Giving Back"),
-  tags$p(
-    charity_text(),
-    "Beyond Hunger is a hunger-relief organization in Maywood, close to home,",
-    "and I may add other local charities over time."
-  ),
-
   tags$h2("Photography"),
   tags$p(
     "If you’d like to see where the images come from, my photography portfolio",

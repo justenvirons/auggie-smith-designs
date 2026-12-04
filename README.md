@@ -88,13 +88,6 @@ only discounts particular items:
 Codes that apply to the whole order work without step 1. Set `STRIPE_PROMO_CODES=false` to
 hide the box.
 
-### Charity pledge
-
-The pledge text (10% of the pre-tax price to select charities, including Beyond Hunger in
-Maywood, Illinois) comes from the `charity` block in `data/catalog.json` and appears in the
-footer and on the home, shop, custom order, cart, confirmation and about pages. Each paid
-order file records `charity_cents`: 10% of the subtotal after discounts and before tax.
-
 ## Local preview
 
 ```bash

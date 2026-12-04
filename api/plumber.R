@@ -143,7 +143,6 @@ function(req, res) {
   if (identical(event$type, "checkout.session.completed")) {
     s <- event$data$object
     discount <- s$total_details$amount_discount %||% 0
-    pre_tax  <- (s$amount_subtotal %||% 0) - discount
     order <- list(
       session_id     = s$id,
       payment_status = s$payment_status,
@@ -151,8 +150,6 @@ function(req, res) {
       amount_discount = discount,
       amount_tax     = s$total_details$amount_tax %||% 0,
       amount_total   = s$amount_total,
-      # The pledged share of the pre-tax (post-discount) price, for bookkeeping.
-      charity_cents  = round(pre_tax * CATALOG$charity$percent / 100),
       currency       = s$currency,
       email          = s$customer_details$email %||% "",
       name           = s$customer_details$name %||% "",

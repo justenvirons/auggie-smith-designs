@@ -1,11 +1,6 @@
 {
   "currency": "usd",
   "default_tax_code": "txcd_99999999",
-  "charity": {
-    "percent": 10,
-    "name": "Beyond Hunger",
-    "location": "Maywood, Illinois"
-  },
   "categories": [
     { "id": "home",     "name": "Home Decor",  "subtitle": "Small pieces for everyday spaces" },
     { "id": "wearable", "name": "Wearables",   "subtitle": "Jewelry and accessories, made by hand" },
