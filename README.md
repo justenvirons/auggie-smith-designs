@@ -26,6 +26,7 @@ data/catalog.json      products and prices: the single source of truth
 assets/js/config.js    public settings: checkout mode, API endpoints
 assets/js/cart.js      cart, checkout, custom-order form
 api/plumber.R          order API: /checkout, /stripe-webhook, /custom-order
+api/sync_stripe_products.R  creates Stripe Products so coupons can target items
 deploy/                nginx block, systemd unit, env example
 ```
 
@@ -55,6 +56,44 @@ Checkout uses Stripe Checkout (hosted page), so card details never touch this se
 The API re-prices every cart from `data/catalog.json`. Custom-order requests are saved as
 JSON files in `ORDERS_DIR`. Paid orders arrive through the signed webhook and are saved
 to `ORDERS_DIR/paid/<session id>.json` (customer, shipping address, cart, total). Deposits for custom work can be sent as Stripe Payment Links.
+
+### Sales tax
+
+Prices on the site are pre-tax. With `STRIPE_AUTOMATIC_TAX=true`, Stripe Tax adds the right
+state (and local) sales tax on the payment page, based on the shipping address. Before
+turning it on:
+
+1. In the Stripe dashboard, open **Tax**, set the origin address (Oak Park, IL) and add a
+   registration for Illinois, plus any other state where you register later.
+2. Check the product tax codes. Every item uses `default_tax_code` (`txcd_99999999`,
+   general tangible goods) unless it has its own `"tax_code"` in `data/catalog.json`.
+   Gift cards are usually not taxable, so give the gift card an appropriate code from
+   Stripe's tax code list.
+3. Set `STRIPE_AUTOMATIC_TAX=true` in the env file and restart the API.
+
+Stripe Tax charges a small fee per transaction; see Stripe's pricing page.
+
+### Coupon codes
+
+Customers enter codes on Stripe's payment page ("Add promotion code"). To make a code that
+only discounts particular items:
+
+1. Run `STRIPE_SECRET_KEY=sk_... Rscript api/sync_stripe_products.R` once. It creates a
+   Stripe Product per catalog item and saves the ids into `data/catalog.json` (commit that).
+   Run it again after adding products.
+2. In the Stripe dashboard: **Product catalog → Coupons → New**, pick percent or amount off,
+   choose **Apply to specific products**, then add a customer-facing **promotion code**
+   (e.g. `HOLIDAY10`) with any expiry or usage limit.
+
+Codes that apply to the whole order work without step 1. Set `STRIPE_PROMO_CODES=false` to
+hide the box.
+
+### Charity pledge
+
+The pledge text (10% of the pre-tax price to select charities, including Beyond Hunger in
+Maywood, Illinois) comes from the `charity` block in `data/catalog.json` and appears in the
+footer and on the home, shop, custom order, cart, confirmation and about pages. Each paid
+order file records `charity_cents`: 10% of the subtotal after discounts and before tax.
 
 ## Local preview
 

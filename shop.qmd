@@ -19,6 +19,7 @@ nav <- lapply(seq_len(nrow(cats)), function(i) {
 })
 tagList(
   section_heading("Shop", "Every piece is made by hand in Oak Park, Illinois"),
+  charity_note(catalog, compact = TRUE),
   do.call(tags$div, c(list(class = "category-nav"), nav))
 )
 ```

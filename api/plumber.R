@@ -8,6 +8,10 @@
 # Configuration comes from the environment (deploy/designs-api.env):
 #   STRIPE_SECRET_KEY      sk_test_... or sk_live_...  (required for /checkout)
 #   STRIPE_WEBHOOK_SECRET  whsec_...  (required for /stripe-webhook)
+#   STRIPE_AUTOMATIC_TAX   "true" to have Stripe Tax add sales tax at checkout
+#                          (turn on only after Stripe Tax and your state
+#                          registrations are set up in the Stripe dashboard)
+#   STRIPE_PROMO_CODES     "false" to hide the coupon-code box (default on)
 #   SITE_URL            e.g. https://www.auggie-smith-designs.com
 #   ORDERS_DIR          where custom-order requests are written
 #
@@ -28,6 +32,15 @@ CATALOG    <- fromJSON(CATALOG_FILE, simplifyDataFrame = TRUE)
 SITE_URL   <- Sys.getenv("SITE_URL", "http://localhost:4200")
 ORDERS_DIR <- Sys.getenv("ORDERS_DIR", file.path(SITE_DIR, "orders"))
 MAX_QTY    <- 20L
+# Override only for local testing (e.g. stripe-mock); defaults to Stripe.
+STRIPE_API <- Sys.getenv("STRIPE_API_BASE", "https://api.stripe.com")
+
+env_flag <- function(name, default) {
+  v <- tolower(Sys.getenv(name, if (default) "true" else "false"))
+  v %in% c("true", "1", "yes")
+}
+AUTOMATIC_TAX <- env_flag("STRIPE_AUTOMATIC_TAX", FALSE)
+PROMO_CODES   <- env_flag("STRIPE_PROMO_CODES", TRUE)
 
 #* Create a Stripe Checkout Session for the cart.
 #* Body: {"items": [{"id": "coaster-set", "quantity": 2}, ...]}
@@ -53,7 +66,11 @@ function(req, res) {
     success_url = paste0(SITE_URL, "/order-confirmed.html?session_id={CHECKOUT_SESSION_ID}"),
     cancel_url  = paste0(SITE_URL, "/cart.html"),
     `shipping_address_collection[allowed_countries][0]` = "US",
-    `automatic_tax[enabled]` = "false"
+    # Stripe Tax uses the shipping address to pick the state rate.
+    `automatic_tax[enabled]` = if (AUTOMATIC_TAX) "true" else "false",
+    # Shows "Add promotion code" on Stripe's page. Codes are made in the
+    # Stripe dashboard and can be limited to specific products there.
+    allow_promotion_codes = if (PROMO_CODES) "true" else "false"
   )
 
   summary <- character(0)
@@ -68,15 +85,27 @@ function(req, res) {
     form[[paste0(k, "[quantity]")]]                          <- qty
     form[[paste0(k, "[price_data][currency]")]]              <- CATALOG$currency
     form[[paste0(k, "[price_data][unit_amount]")]]           <- p$price_cents
-    form[[paste0(k, "[price_data][product_data][name]")]]    <- p$name
-    form[[paste0(k, "[price_data][product_data][metadata][product_id]")]] <- p$id
+    # Prices are tax-exclusive: tax is added on top of the listed price.
+    form[[paste0(k, "[price_data][tax_behavior]")]]          <- "exclusive"
+    stripe_id <- p$stripe_product_id %||% NA
+    if (!is.na(stripe_id) && nzchar(stripe_id)) {
+      # A real Stripe Product (see api/sync_stripe_products.R): needed for
+      # coupons that apply only to particular items. Tax code lives on it.
+      form[[paste0(k, "[price_data][product]")]] <- stripe_id
+    } else {
+      form[[paste0(k, "[price_data][product_data][name]")]]     <- p$name
+      tax_code <- p$tax_code %||% NA
+      form[[paste0(k, "[price_data][product_data][tax_code]")]] <-
+        if (is.na(tax_code)) CATALOG$default_tax_code else tax_code
+      form[[paste0(k, "[price_data][product_data][metadata][product_id]")]] <- p$id
+    }
     summary <- c(summary, sprintf("%s x%d", p$id, qty))
   }
   # Stripe metadata values are capped at 500 characters.
   form[["metadata[cart]"]] <- substr(paste(summary, collapse = ", "), 1, 500)
 
   resp <- tryCatch(
-    request("https://api.stripe.com/v1/checkout/sessions") |>
+    request(paste0(STRIPE_API, "/v1/checkout/sessions")) |>
       req_auth_bearer_token(key) |>
       req_body_form(!!!form) |>
       req_error(is_error = function(r) FALSE) |>
@@ -113,10 +142,17 @@ function(req, res) {
   event <- fromJSON(payload, simplifyVector = FALSE)
   if (identical(event$type, "checkout.session.completed")) {
     s <- event$data$object
+    discount <- s$total_details$amount_discount %||% 0
+    pre_tax  <- (s$amount_subtotal %||% 0) - discount
     order <- list(
       session_id     = s$id,
       payment_status = s$payment_status,
+      amount_subtotal = s$amount_subtotal,
+      amount_discount = discount,
+      amount_tax     = s$total_details$amount_tax %||% 0,
       amount_total   = s$amount_total,
+      # The pledged share of the pre-tax (post-discount) price, for bookkeeping.
+      charity_cents  = round(pre_tax * CATALOG$charity$percent / 100),
       currency       = s$currency,
       email          = s$customer_details$email %||% "",
       name           = s$customer_details$name %||% "",

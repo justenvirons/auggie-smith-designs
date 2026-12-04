@@ -35,6 +35,17 @@ tagList(
 ```
 
 ```{r}
+#| label: giving
+tags$div(
+  class = "giving",
+  section_heading("Giving Back"),
+  charity_note(catalog),
+  tags$p(class = "giving-detail",
+    "Every purchase and custom order helps put food on tables in our neighborhood.")
+)
+```
+
+```{r}
 #| label: custom-teaser
 tags$div(
   class = "band",

@@ -739,3 +739,54 @@ h1, h2, h3, h4 {
 
   .cart-row img { width: 72px; }
 }
+
+/* ── Charity pledge ─────────────────────────── */
+
+.charity-note {
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+  justify-content: center;
+  max-width: 720px;
+  margin: 1.5rem auto 0;
+  padding: 1.1rem 1.4rem;
+  border: 1px solid #3a3226;
+  background: #15120d;
+}
+
+.charity-note .bi-heart {
+  color: var(--craft-accent);
+  font-size: 1.2rem;
+}
+
+.charity-note p {
+  margin: 0;
+  color: #cbb89a;
+  line-height: 1.6;
+  font-size: 1rem;
+}
+
+.charity-note.compact {
+  padding: 0.6rem 1rem;
+  margin: 0.5rem auto 1.5rem;
+}
+
+.charity-note.compact p {
+  font-size: 0.85rem;
+}
+
+.cart-summary .charity-note.compact {
+  margin: 1rem 0 0 auto;
+  justify-content: flex-end;
+}
+
+.giving {
+  padding: 0 2rem 1rem;
+  text-align: center;
+}
+
+.giving-detail {
+  color: #777;
+  font-size: 0.9rem;
+  margin-top: 1rem;
+}

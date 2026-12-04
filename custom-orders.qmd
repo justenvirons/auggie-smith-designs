@@ -34,6 +34,7 @@ tags$div(
     "Personalized gifts, matching sets, a piece built around one of my photographs —",
     "if it can be made by hand, let’s talk. Requests are free and there’s no",
     "commitment until you approve a quote."),
+  charity_note(catalog, compact = TRUE),
 
   steps_strip(list(
     list(title = "Request",  text = "Send the form below. I reply within two days."),
