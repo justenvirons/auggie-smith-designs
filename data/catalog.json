@@ -2,23 +2,23 @@
   "currency": "usd",
   "default_tax_code": "txcd_99999999",
   "categories": [
-    { "id": "home",     "name": "Home Decor",  "subtitle": "Small pieces for everyday spaces" },
-    { "id": "wearable", "name": "Wearables",   "subtitle": "Jewelry and accessories, made by hand" },
-    { "id": "paper",    "name": "Paper Goods", "subtitle": "Cards, prints, and keepsakes" },
-    { "id": "gifts",    "name": "Gifts",       "subtitle": "Ready to wrap" }
+    { "id": "coasters", "name": "Coasters", "subtitle": "Photo tiles for every table" },
+    { "id": "games",    "name": "Games",    "subtitle": "Handmade games for game night" },
+    { "id": "photos",   "name": "Photos",   "subtitle": "Prints and cards from Auggie's photography" },
+    { "id": "gifts",    "name": "Gifts",    "subtitle": "Ready to wrap" }
   ],
   "products": [
-    { "id": "coaster-set",     "category": "home",     "name": "Photo Tile Coaster Set",   "price_cents": 3200, "seed": "craft-coasters", "description": "Set of four ceramic coasters printed with Oak Park and Chicago scenes.", "featured": true },
-    { "id": "walnut-tray",     "category": "home",     "name": "Walnut Catchall Tray",     "price_cents": 4500, "seed": "craft-tray",     "description": "Hand-shaped walnut tray, oiled finish. Each grain pattern is one of a kind.", "featured": true },
-    { "id": "macrame-hanger",  "category": "home",     "name": "Macramé Plant Hanger",     "price_cents": 2800, "seed": "craft-macrame",  "description": "Natural cotton cord, fits pots up to 8 inches." },
-    { "id": "beaded-bracelet", "category": "wearable", "name": "Lakefront Beaded Bracelet", "price_cents": 1800, "seed": "craft-bracelet", "description": "Glass and wood beads in Lake Michigan blues. Sized on request.", "featured": true },
-    { "id": "leather-keyfob",  "category": "wearable", "name": "Stamped Leather Key Fob",  "price_cents": 1500, "seed": "craft-keyfob",   "description": "Veg-tan leather, hand-stamped initials included." },
-    { "id": "enamel-pin",      "category": "wearable", "name": "Prairie Window Enamel Pin", "price_cents": 1200, "seed": "craft-pin",      "description": "Hard enamel pin inspired by Prairie School glass." },
-    { "id": "card-pack",       "category": "paper",    "name": "Photo Note Card Pack",     "price_cents": 2000, "seed": "craft-cards",    "description": "Eight blank cards with envelopes, printed from Auggie's photography.", "featured": true },
-    { "id": "mini-print",      "category": "paper",    "name": "Mini Matted Print 5×7",     "price_cents": 2500, "seed": "craft-print",    "description": "Archival print in an 8×10 mat, ready for a standard frame." },
-    { "id": "bookmark-set",    "category": "paper",    "name": "Pressed Flower Bookmarks", "price_cents": 1400, "seed": "craft-bookmark", "description": "Set of three laminated bookmarks with garden-pressed flowers." },
-    { "id": "gift-box",        "category": "gifts",    "name": "Maker's Gift Box",         "price_cents": 6000, "seed": "craft-giftbox",  "description": "A curated box: coasters, card pack, and a bookmark, wrapped and ready.", "featured": true },
-    { "id": "ornament",        "category": "gifts",    "name": "Hand-Painted Ornament",    "price_cents": 1600, "seed": "craft-ornament", "description": "Wooden ornament painted with a neighborhood landmark of your choice." },
-    { "id": "gift-card",       "category": "gifts",    "name": "Gift Card",                "price_cents": 2500, "seed": "craft-giftcard", "description": "Good toward anything in the shop or a custom order.", "featured": true }
+    { "id": "coaster-set",     "category": "coasters", "name": "Photo Tile Coaster Set",    "price_cents": 3200, "seed": "craft-coasters", "description": "Set of four ceramic coasters printed with Oak Park and Chicago scenes.", "featured": true },
+    { "id": "coaster-single",  "category": "coasters", "name": "Single Photo Coaster",      "price_cents": 1000, "seed": "craft-coaster1", "description": "One ceramic coaster with cork backing. Pick any image from the portfolio." },
+    { "id": "coaster-custom",  "category": "coasters", "name": "Custom Photo Coaster Set",  "price_cents": 4000, "seed": "craft-coaster4", "description": "Four coasters printed with your own photos. Upload details after checkout." },
+    { "id": "tic-tac-toe",     "category": "games",    "name": "Wooden Tic-Tac-Toe",        "price_cents": 2800, "seed": "craft-tictactoe", "description": "Hand-cut wooden board with painted pieces, in a drawstring bag.", "featured": true },
+    { "id": "photo-puzzle",    "category": "games",    "name": "Chicago Photo Puzzle",      "price_cents": 3000, "seed": "craft-puzzle",    "description": "500-piece jigsaw puzzle printed from a Chicago skyline photograph." },
+    { "id": "memory-game",     "category": "games",    "name": "Photo Memory Match",        "price_cents": 2200, "seed": "craft-memory",    "description": "24 pairs of photo tiles for a classic matching game, boxed." },
+    { "id": "mini-print",      "category": "photos",   "name": "Mini Matted Print 5×7",     "price_cents": 2500, "seed": "craft-print",     "description": "Archival print in an 8×10 mat, ready for a standard frame.", "featured": true },
+    { "id": "large-print",     "category": "photos",   "name": "Matted Print 11×14",        "price_cents": 6500, "seed": "craft-print-lg",  "description": "Archival print in a 16×20 mat. Choose any portfolio image." },
+    { "id": "card-pack",       "category": "photos",   "name": "Photo Note Card Pack",      "price_cents": 2000, "seed": "craft-cards",     "description": "Eight blank cards with envelopes, printed from Auggie's photography.", "featured": true },
+    { "id": "gift-box",        "category": "gifts",    "name": "Maker's Gift Box",          "price_cents": 6000, "seed": "craft-giftbox",   "description": "A curated box: coasters, card pack, and a bookmark, wrapped and ready.", "featured": true },
+    { "id": "ornament",        "category": "gifts",    "name": "Hand-Painted Ornament",     "price_cents": 1600, "seed": "craft-ornament",  "description": "Wooden ornament painted with a neighborhood landmark of your choice." },
+    { "id": "gift-card",       "category": "gifts",    "name": "Gift Card",                 "price_cents": 2500, "seed": "craft-giftcard",  "description": "Good toward anything in the shop or a custom order.", "featured": true }
   ]
 }
