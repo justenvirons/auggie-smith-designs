@@ -22,7 +22,11 @@ run on the same Ubuntu/nginx server.
 _quarto.yml            site config, navbar (links to the photography site)
 styles.css             base styles copied from the photography site + shop/form/cart styles
 R/components.R         htmltools helpers (hero, headings, product cards)
-data/catalog.json      products and prices: the single source of truth
+data/catalog.seed.json starting catalog; copied to data/catalog.json (not in git) on first render
+data/catalog.json      live products and prices, edited by the CMS: the single source of truth
+assets/products/       product photos uploaded through the CMS (not in git)
+cms/app.R              Shiny shop CMS: add/edit/remove items and categories, Publish Site
+R/ensure_catalog.R     Quarto pre-render step that creates data/catalog.json from the seed
 assets/js/config.js    public settings: checkout mode, API endpoints
 assets/js/cart.js      cart, checkout, custom-order form
 api/plumber.R          order API: /checkout, /stripe-webhook, /custom-order
@@ -30,10 +34,38 @@ api/sync_stripe_products.R  creates Stripe Products so coupons can target items
 deploy/                nginx block, systemd unit, env example
 ```
 
-## Editing products
+## Editing products: the shop CMS
 
-Edit `data/catalog.json`. Prices are in cents. `seed` picks a placeholder image from
-picsum.photos; replace with real photos when ready. Re-render with `quarto render`.
+Products and categories are managed in the Shiny CMS at
+`https://www.auggie-smith-designs.com/cms/`, built like the photography site's CMS:
+
+- **Add Item**: name, category, price, description, optional photo, "feature on home page".
+- **Items**: table of every item with edit (including replacing or removing the photo,
+  moving it to another category) and remove.
+- **Categories**: add, rename, re-order (the order on the Shop page), and delete empty ones.
+- **Publish Site**: re-renders the Quarto site so the changes go live. Until then the
+  navbar shows "Unpublished changes".
+
+Edits are saved straight to `data/catalog.json`, which the cart and the order API also
+read, so checkout always charges the CMS price (the API reloads the file when it
+changes). Item ids are set from the name when the item is created and never change,
+so carts and Stripe products keep working after a rename.
+
+Login: there is no built-in default. The CMS reads `CMS_USER` and `CMS_PASS` (or
+`DESIGNS_CMS_USER` / `DESIGNS_CMS_PASS` for a login separate from the photography CMS)
+from the server's `/home/shiny/.Renviron`. With nothing set, every sign-in is refused.
+After 8 failed attempts in 15 minutes, sign-in is locked for the rest of that window.
+
+`data/catalog.json` is not in git, because the CMS owns it on the server. A fresh clone
+has only `data/catalog.seed.json`; the first `quarto render` copies it into place. To try
+the CMS locally:
+
+```bash
+quarto render                                   # creates data/catalog.json
+cd cms && CMS_USER=me CMS_PASS=secret Rscript -e 'shiny::runApp(port = 4321)'
+```
+
+Items without a photo use a placeholder from picsum.photos (their `seed`).
 
 
 ## Payments and orders

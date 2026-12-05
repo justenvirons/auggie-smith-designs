@@ -28,7 +28,21 @@ library(openssl)
 SITE_DIR     <- Sys.getenv("SITE_DIR", normalizePath(".."))
 CATALOG_FILE <- file.path(SITE_DIR, "data", "catalog.json")
 stopifnot(file.exists(CATALOG_FILE))
-CATALOG    <- fromJSON(CATALOG_FILE, simplifyDataFrame = TRUE)
+# The shop CMS (cms/app.R) edits the catalog while the API is running, so
+# re-read it whenever the file changes instead of only at startup.
+catalog_cache <- new.env()
+get_catalog <- function() {
+  mtime <- file.mtime(CATALOG_FILE)
+  if (is.null(catalog_cache$mtime) || !identical(mtime, catalog_cache$mtime)) {
+    fresh <- tryCatch(fromJSON(CATALOG_FILE, simplifyDataFrame = TRUE), error = function(e) NULL)
+    if (!is.null(fresh)) {
+      catalog_cache$data  <- fresh
+      catalog_cache$mtime <- mtime
+    }
+  }
+  catalog_cache$data
+}
+stopifnot(!is.null(get_catalog()))
 SITE_URL   <- Sys.getenv("SITE_URL", "http://localhost:4200")
 ORDERS_DIR <- Sys.getenv("ORDERS_DIR", file.path(SITE_DIR, "orders"))
 MAX_QTY    <- 20L
@@ -60,6 +74,7 @@ function(req, res) {
     return(list(error = "Cart is empty"))
   }
 
+  CATALOG  <- get_catalog()
   products <- CATALOG$products
   form <- list(
     mode        = "payment",

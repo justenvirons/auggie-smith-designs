@@ -43,8 +43,10 @@
       style: "currency", currency: (CFG.currency || "usd").toUpperCase()
     }).format(cents / 100);
   }
-  function img(seed, w, h) {
-    return "https://picsum.photos/seed/" + encodeURIComponent(seed) + "/" + w + "/" + h;
+  // Uploaded photo (assets/products/, managed in the CMS) or a placeholder.
+  function img(p, w, h) {
+    if (p.image) return "/assets/products/" + encodeURIComponent(p.image);
+    return "https://picsum.photos/seed/" + encodeURIComponent(p.seed || p.id) + "/" + w + "/" + h;
   }
   function el(tag, attrs, children) {
     var node = document.createElement(tag);
@@ -112,7 +114,7 @@
         minus.addEventListener("click", function () { addItem(id, -1); renderCart(); });
         plus.addEventListener("click",  function () { addItem(id, 1);  renderCart(); });
         root.appendChild(el("div", { "class": "cart-row" }, [
-          el("img", { src: img(p.seed, 240, 180), alt: p.name }),
+          el("img", { src: img(p, 240, 180), alt: p.name }),
           el("div", {}, [
             el("div", { "class": "cart-name", text: p.name }),
             el("div", { "class": "cart-unit", text: money(p.price_cents) + " each" })
