@@ -1,0 +1,34 @@
+---
+title: ""
+pagetitle: "Cart"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("R/components.R")
+```
+
+```{r}
+#| label: cart
+tags$div(
+  class = "form-container",
+  section_heading("Your Cart"),
+  # Filled in by assets/js/cart.js from localStorage + data/catalog.json
+  tags$div(id = "cart-root", class = "cart",
+    tags$p(class = "cart-empty", "Loading…")),
+  tags$div(id = "cart-summary", class = "cart-summary", hidden = NA,
+    tags$div(class = "cart-total",
+      tags$span("Subtotal"), tags$span(id = "cart-subtotal", "")),
+    tags$p(class = "form-hint", "Shipping and state sales tax are calculated at checkout."),
+    tags$p(class = "form-hint", tags$i(class = "bi bi-tag"),
+      " Have a coupon code? Enter it on the secure payment page."),
+    tags$button(id = "checkout-btn", type = "button", class = "btn-photo", "Checkout"),
+    tags$p(class = "form-status", id = "checkout-status", role = "status", `aria-live` = "polite"),
+    tags$p(class = "secure-note",
+      tags$i(class = "bi bi-lock"), " Payments are processed securely by Stripe.",
+      " Card details never touch this site.")
+  ),
+  cta_block("Keep Shopping", "shop.html", muted = TRUE)
+)
+```

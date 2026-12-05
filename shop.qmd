@@ -1,0 +1,40 @@
+---
+title: ""
+pagetitle: "Shop"
+page-layout: full
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("R/components.R")
+catalog <- load_catalog()
+cats <- catalog$categories
+```
+
+```{r}
+#| label: page-heading
+nav <- lapply(seq_len(nrow(cats)), function(i) {
+  tags$a(href = paste0("#", cats$id[i]), class = "category-btn", cats$name[i])
+})
+tagList(
+  section_heading("Shop", "Every piece is crafted in Oak Park, Illinois"),
+  do.call(tags$div, c(list(class = "category-nav"), nav))
+)
+```
+
+```{r}
+#| label: categories
+do.call(tagList, lapply(seq_len(nrow(cats)), function(i) {
+  category_section(cats[i, ], catalog$products)
+}))
+```
+
+```{r}
+#| label: shop-cta
+tags$div(
+  class = "cta-block",
+  tags$p(class = "section-subtitle", "Don’t see quite what you want?"),
+  tags$a(href = "custom-orders.html", class = "btn-photo", "Request a Custom Piece")
+)
+```

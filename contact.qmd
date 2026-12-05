@@ -1,0 +1,45 @@
+---
+title: ""
+pagetitle: "Contact"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("R/components.R")
+```
+
+```{r}
+#| label: contact
+# Edit these to personalise the page.
+contact_info <- list(
+  email    = "hello@auggie-smith-designs.com",   # placeholder: confirm before launch
+  location = "OAK PARK | CHICAGO | ILLINOIS",
+  services = c("Handmade Goods", "Custom Orders", "Gifts")
+)
+
+tags$div(
+  class = "contact-container",
+  section_heading("Contact"),
+  tags$p(style = "margin-top:2.5rem;",
+    "Questions about an order, a custom idea, or a local pickup —",
+    "I’d love to hear from you."),
+  tags$div(class = "contact-details",
+    tags$div(class = "contact-line", "Email  — ",
+      tags$a(href = paste0("mailto:", contact_info$email), contact_info$email)),
+    tags$div(class = "contact-line", "Based in  — ", contact_info$location),
+    tags$div(class = "contact-line", "Offering  — ",
+      paste(contact_info$services, collapse = " · "))
+  ),
+  tags$hr(style = "border-color:#222; margin:2.5rem 0;"),
+  tags$p(style = "font-size:0.85rem; color:#666; letter-spacing:0.05em;",
+    "For custom work, the ", tags$a(href = "custom-orders.html", "custom order form"),
+    " is the fastest way to get a quote."),
+  tags$div(class = "contact-social",
+    tags$a(href = "https://www.instagram.com/auggie_smithphotography", `aria-label` = "Instagram",
+           tags$i(class = "bi bi-instagram")),
+    tags$a(href = PHOTOGRAPHY_URL, `aria-label` = "Auggie Smith Photography",
+           tags$i(class = "bi bi-camera"))
+  )
+)
+```

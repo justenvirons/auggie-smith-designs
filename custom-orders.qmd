@@ -1,0 +1,76 @@
+---
+title: ""
+pagetitle: "Custom Orders"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("R/components.R")
+catalog <- load_catalog()
+```
+
+```{r}
+#| label: custom-order
+field <- function(label, input, hint = NULL) {
+  tags$label(class = "form-field",
+    tags$span(class = "form-label", label),
+    input,
+    if (!is.null(hint)) tags$small(class = "form-hint", hint)
+  )
+}
+
+craft_types <- c("Choose one…" = "", setNames(catalog$categories$id, catalog$categories$name),
+                 "Something else" = "other")
+craft_options <- mapply(function(label, value) {
+  tags$option(value = value, disabled = if (value == "") NA, selected = if (value == "") NA, label)
+}, names(craft_types), craft_types, SIMPLIFY = FALSE, USE.NAMES = FALSE)
+
+tags$div(
+  class = "form-container",
+  section_heading("Custom Orders", "Tell me what you’d like made"),
+
+  tags$p(class = "lede",
+    "Personalized gifts, matching sets, a piece built around one of my photographs —",
+    "if it can be made by hand, let’s talk. Requests are free and there’s no",
+    "commitment until you approve a quote."),
+
+  steps_strip(list(
+    list(title = "Request",  text = "Send the form below. I reply within two days."),
+    list(title = "Quote",    text = "You get a mock-up, price, and timeline."),
+    list(title = "Deposit",  text = "A 50% deposit by secure payment link starts the work.")
+  )),
+
+  tags$form(
+    id = "custom-order-form", class = "craft-form", novalidate = NA,
+    tags$div(class = "form-row",
+      field("Name",  tags$input(type = "text",  name = "name",  required = NA, autocomplete = "name")),
+      field("Email", tags$input(type = "email", name = "email", required = NA, autocomplete = "email"))
+    ),
+    tags$div(class = "form-row",
+      field("Type of piece", do.call(tags$select, c(list(name = "craft_type", required = NA), craft_options))),
+      field("Quantity", tags$input(type = "number", name = "quantity", min = "1", value = "1"))
+    ),
+    field("Describe your idea",
+      tags$textarea(name = "description", rows = "6", required = NA,
+        placeholder = "Colors, sizes, names or dates to include, who it’s for…")),
+    tags$div(class = "form-row",
+      field("Budget", tags$select(name = "budget",
+        tags$option(value = "", "Not sure yet"),
+        tags$option("Under $25"), tags$option("$25–$50"),
+        tags$option("$50–$100"), tags$option("$100+"))),
+      field("Needed by", tags$input(type = "date", name = "needed_by"), "Optional")
+    ),
+    field("Reference link", tags$input(type = "url", name = "reference_url",
+      placeholder = "https://…"), "A photo, Pinterest board, or one of my portfolio images"),
+    tags$label(class = "form-check",
+      tags$input(type = "checkbox", name = "use_photo", value = "yes"),
+      tags$span("I’d like this piece to feature one of Auggie’s photographs")),
+    # Honeypot for bots: hidden from people, ignored by the API when empty.
+    tags$input(type = "text", name = "website", class = "hp", tabindex = "-1", autocomplete = "off"),
+    tags$div(class = "form-actions",
+      tags$button(type = "submit", class = "btn-photo", "Send Request")),
+    tags$p(class = "form-status", role = "status", `aria-live` = "polite")
+  )
+)
+```

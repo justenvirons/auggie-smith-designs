@@ -1,0 +1,49 @@
+---
+title: ""
+pagetitle: "About"
+---
+
+```{r}
+#| label: setup
+#| include: false
+source("R/components.R")
+```
+
+```{r}
+#| label: about
+tags$div(
+  class = "about-container",
+  tags$img(src = picsum_url("auggie-designs-about", 1720L, 968L),
+           class = "about-hero-img", alt = "Auggie Smith at the workbench"),
+
+  tags$h2("About"),
+  tags$p(
+    "I’m Auggie Smith, a high school maker and photographer in Oak Park, Illinois.",
+    "Auggie Smith Designs is where the things I make with my hands live —",
+    "small-batch crafts, gifts, and pieces made to order."
+  ),
+  tags$p(
+    "A lot of what I make starts with a photograph: a Prairie School window,",
+    "a stretch of the lakefront, a detail I got close enough to see differently.",
+    "Turning those images into something you can hold, wear, or give is the",
+    "part I enjoy most."
+  ),
+
+  tags$h2("How I Work"),
+  tags$ul(
+    tags$li("Everything is made by hand, in small batches or one at a time."),
+    tags$li("Custom orders start with a conversation and a free quote."),
+    tags$li("Local pickup in Oak Park, or shipping anywhere in the U.S.")
+  ),
+
+  tags$h2("Photography"),
+  tags$p(
+    "If you’d like to see where the images come from, my photography portfolio",
+    "is at ", tags$a(href = PHOTOGRAPHY_URL, "auggie-smith-photography.com"), "."
+  ),
+
+  tags$hr(),
+  tags$div(style = "text-align:center; margin-top:2rem;",
+    tags$a(href = "custom-orders.html", class = "btn-photo btn-photo-muted", "Start a Custom Order"))
+)
+```

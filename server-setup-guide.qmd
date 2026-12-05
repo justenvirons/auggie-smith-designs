@@ -1,0 +1,345 @@
+---
+title: "Auggie Smith Designs — Server Setup Guide"
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    theme: cosmo
+editor:
+  markdown:
+    wrap: 72
+---
+
+## Overview
+
+Auggie Smith Designs runs on the **same Ubuntu server** as Auggie Smith
+Photography (Kamatera, fixed IP `195.88.24.132`). No second server is
+needed: nginx reads the domain name in each request and serves the
+matching site from its own directory.
+
+| Domain | nginx file | Site directory |
+|------------------------|------------------------|------------------------|
+| auggie-smith-photography.com | `/etc/nginx/sites-available/auggie-smith` | `/srv/auggie-smith-photography/_site` |
+| auggie-smith-designs.com | `/etc/nginx/sites-available/auggie-smith-designs` | `/srv/auggie-smith-designs/_site` |
+
+**Designs site components**
+
+| Component | Location | Purpose |
+|------------------------|------------------------|------------------------|
+| Static site | `/srv/auggie-smith-designs/_site` | Quarto-rendered shop |
+| Order API | `/srv/auggie-smith-designs/api` (port 8765, localhost only) | Stripe checkout, webhook, custom orders |
+| Secrets | `/etc/auggie-smith-designs/designs-api.env` | Stripe keys (never in git) |
+| Orders | `/srv/auggie-smith-designs/orders` | Custom-order requests and paid orders (JSON) |
+| Shop CMS | `/srv/auggie-smith-designs/cms` (Shiny Server, `/designs-cms`) | Add, edit and remove items and categories; Publish Site |
+| Live catalog | `/srv/auggie-smith-designs/data/catalog.json` | Products and prices, edited by the CMS (not in git) |
+| Product photos | `/srv/auggie-smith-designs/assets/products` | Uploaded through the CMS (not in git) |
+
+This guide assumes the photography setup is already done (git, R,
+Quarto, nginx and certbot installed). Commands run over SSH as a user
+with sudo.
+
+------------------------------------------------------------------------
+
+## Step 1 — Point the domain at the server (hosting.com)
+
+In the hosting.com control panel, open **DNS / Zone Editor** for
+`auggie-smith-designs.com` and set:
+
+| Type | Name / Host | Value | TTL |
+|------|-------------|-------|-----|
+| A | `@` (the bare domain) | `195.88.24.132` | 300 |
+| A | `www` | `195.88.24.132` | 300 |
+
+-   Delete any other `A` or `AAAA` records for `@` and `www` (for
+    example a hosting.com parking page), or browsers may land there
+    instead.
+-   Leave `MX` and `TXT` records alone if you use email on this domain.
+-   If hosting.com has the domain pointed at its own nameservers, edit
+    the records there. If you moved nameservers elsewhere, edit them at
+    that provider instead.
+
+Check from your own computer (changes usually show within minutes, up to
+a few hours):
+
+``` bash
+dig +short auggie-smith-designs.com
+dig +short www.auggie-smith-designs.com
+# both should print 195.88.24.132
+```
+
+------------------------------------------------------------------------
+
+## Step 2 — Open the web ports
+
+Ports 80 and 443 are already open for the photography site. To confirm:
+
+``` bash
+sudo ufw status            # expect "Nginx Full" or 80,443 ALLOW
+```
+
+If Kamatera's cloud firewall is enabled for this server, it must also
+allow TCP 80 and 443 (Kamatera console → server → Network/Firewall).
+
+------------------------------------------------------------------------
+
+## Step 3 — Install the order API packages
+
+The site itself needs the same packages as the photography site. The
+order API also needs `plumber` and `httr2`:
+
+``` bash
+sudo R -e "install.packages(
+  c('htmltools', 'jsonlite', 'knitr', 'rmarkdown', 'plumber', 'httr2', 'openssl'),
+  repos = 'https://cloud.r-project.org'
+)"
+```
+
+------------------------------------------------------------------------
+
+## Step 4 — Clone and render
+
+``` bash
+sudo git clone https://github.com/justenvirons/auggie-smith-designs.git \
+  /srv/auggie-smith-designs
+
+cd /srv/auggie-smith-designs
+sudo quarto render
+ls _site            # index.html, shop.html, cart.html, ...
+```
+
+The API writes order files, so give that one folder to `www-data`:
+
+``` bash
+sudo mkdir -p /srv/auggie-smith-designs/orders
+sudo chown www-data:www-data /srv/auggie-smith-designs/orders
+sudo chmod 750 /srv/auggie-smith-designs/orders
+```
+
+------------------------------------------------------------------------
+
+## Step 5 — Configure nginx
+
+The repository ships the server block in
+`deploy/nginx-auggie-smith-designs.conf`. It serves `_site` and forwards
+`/api/` (including the Stripe webhook at `/api/stripe-webhook`) to the
+order API on `127.0.0.1:8765`.
+
+``` bash
+sudo cp /srv/auggie-smith-designs/deploy/nginx-auggie-smith-designs.conf \
+        /etc/nginx/sites-available/auggie-smith-designs
+
+sudo ln -s /etc/nginx/sites-available/auggie-smith-designs \
+           /etc/nginx/sites-enabled/auggie-smith-designs
+
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+Visit `http://auggie-smith-designs.com`: the shop should load over plain
+HTTP. The photography site is untouched because its block only answers
+for `auggie-smith-photography.com`.
+
+------------------------------------------------------------------------
+
+## Step 6 — HTTPS certificate
+
+DNS from Step 1 must already resolve to the server.
+
+``` bash
+sudo certbot --nginx \
+  -d auggie-smith-designs.com \
+  -d www.auggie-smith-designs.com
+```
+
+Certbot adds the `listen 443 ssl` lines and an HTTP → HTTPS redirect to
+the designs block, and renews automatically with the photography
+certificate. Check renewal with `sudo certbot renew --dry-run`.
+
+------------------------------------------------------------------------
+
+## Step 7 — Stripe keys (kept out of the repository)
+
+``` bash
+sudo mkdir -p /etc/auggie-smith-designs
+sudo cp /srv/auggie-smith-designs/deploy/designs-api.env.example \
+        /etc/auggie-smith-designs/designs-api.env
+sudo chmod 600 /etc/auggie-smith-designs/designs-api.env
+sudo nano /etc/auggie-smith-designs/designs-api.env
+```
+
+Fill in:
+
+-   `STRIPE_SECRET_KEY`: Stripe dashboard → Developers → API keys.
+    Start with the `sk_test_...` key.
+-   `STRIPE_WEBHOOK_SECRET`: Stripe dashboard → Developers → Webhooks →
+    Add endpoint `https://www.auggie-smith-designs.com/api/stripe-webhook`,
+    event `checkout.session.completed`, then copy its signing secret
+    (`whsec_...`).
+-   `SITE_URL=https://www.auggie-smith-designs.com`
+-   `STRIPE_AUTOMATIC_TAX=false` until Stripe Tax is set up (see README).
+
+------------------------------------------------------------------------
+
+## Step 8 — Start the order API
+
+``` bash
+sudo cp /srv/auggie-smith-designs/deploy/designs-api.service \
+        /etc/systemd/system/designs-api.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now designs-api
+sudo systemctl status designs-api        # should be "active (running)"
+journalctl -u designs-api -n 50          # logs
+```
+
+The API listens on `127.0.0.1` only, so it is reachable from the
+internet only through nginx at `/api/`.
+
+------------------------------------------------------------------------
+
+## Step 9 — Turn on live checkout
+
+Edit `assets/js/config.js` in the repository (not on the server), commit
+and push:
+
+``` js
+checkoutMode: "stripe",
+customOrderEndpoint: "/api/custom-order",
+```
+
+Then run the update script (next section). Place a test order with
+Stripe's test card `4242 4242 4242 4242`; a file should appear in
+`/srv/auggie-smith-designs/orders/paid/`. When everything works, swap in
+the `sk_live_...` key and a live-mode webhook secret, and restart:
+`sudo systemctl restart designs-api`.
+
+------------------------------------------------------------------------
+
+## Step 10 — Verify
+
+``` bash
+curl -I https://auggie-smith-designs.com              # 200
+curl -I https://auggie-smith-photography.com          # still 200
+curl -s -X POST https://auggie-smith-designs.com/api/checkout \
+  -H 'Content-Type: application/json' -d '{"items":[]}'  # {"error":"Cart is empty"}
+```
+
+------------------------------------------------------------------------
+
+## Step 11 — Shop CMS
+
+The shop CMS (`cms/app.R`) runs on the same Shiny Server as the
+photography CMS and is reached at
+`https://auggie-smith-designs.com/cms/`.
+
+**1. Give the site folder to the `shiny` user.** The CMS saves the
+catalog, stores photos and re-renders the site, and it runs as `shiny`.
+The order API keeps its own `orders/` folder.
+
+``` bash
+sudo chown -R shiny:shiny /srv/auggie-smith-designs
+sudo chown -R www-data:www-data /srv/auggie-smith-designs/orders
+```
+
+**2. Packages.** The photography CMS already needs these; this is a
+no-op if they are installed:
+
+``` bash
+sudo R -e "install.packages(c('shiny', 'bslib', 'DT', 'jsonlite'),
+  repos = 'https://cloud.r-project.org')"
+```
+
+**3. Login.** There is no default login. Put the credentials in the
+`shiny` user's R environment file (shared with the photography CMS):
+
+``` bash
+sudo -u shiny nano /home/shiny/.Renviron
+```
+
+``` bash
+CMS_USER=...
+CMS_PASS=...            # long and unique
+# Optional: a different login for the designs CMS only
+# DESIGNS_CMS_USER=...
+# DESIGNS_CMS_PASS=...
+```
+
+``` bash
+sudo chown shiny:shiny /home/shiny/.Renviron
+sudo chmod 600 /home/shiny/.Renviron
+```
+
+**4. Shiny Server.** Add a `/designs-cms` location next to the
+photography `/cms` one. `deploy/shiny-server.conf` is the complete file
+for both apps. It also binds Shiny Server to `127.0.0.1`, so the apps
+are only reachable through nginx (HTTPS), not on port 3838 directly.
+
+``` bash
+sudo cp /etc/shiny-server/shiny-server.conf /etc/shiny-server/shiny-server.conf.bak
+sudo cp /srv/auggie-smith-designs/deploy/shiny-server.conf /etc/shiny-server/shiny-server.conf
+sudo systemctl restart shiny-server
+```
+
+**5. nginx.** Certbot has edited the live server block, so do not copy
+the repository file over it. Open it and paste the two `/cms` blocks
+from `deploy/nginx-auggie-smith-designs.conf` into the `listen 443`
+server block, above `location /`:
+
+``` bash
+sudo nano /etc/nginx/sites-available/auggie-smith-designs
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+**6. Check.** `https://auggie-smith-designs.com/cms/` shows the login.
+Sign in, change something, click **Publish Site**, and the shop page
+shows the change.
+
+Notes:
+
+-   `data/catalog.json` is the live catalog and is not in git. It is
+    created from `data/catalog.seed.json` on the first render; after
+    that only the CMS changes it. Back it up together with
+    `assets/products/`.
+-   Run `api/sync_stripe_products.R` as `shiny` so the catalog keeps
+    its owner: `cd /srv/auggie-smith-designs && sudo -u shiny Rscript api/sync_stripe_products.R`.
+
+------------------------------------------------------------------------
+
+## Updating the site
+
+After changes are merged on GitHub:
+
+``` bash
+sudo /srv/auggie-smith-designs/deploy/update.sh
+```
+
+It pulls and re-renders as the `shiny` user (so the CMS can keep
+writing), clears the Quarto cache, restarts the API and reloads nginx.
+Catalog edits and photos from the CMS are not in git, so a pull never
+touches them.
+
+------------------------------------------------------------------------
+
+## Adding another domain
+
+Any number of domains can share this server. For each new site:
+
+1.  At its registrar, add `A` records for `@` and `www` →
+    `195.88.24.132` (Step 1).
+2.  Put the site's files in its own directory, e.g.
+    `/srv/example/_site`.
+3.  Copy the template and edit `server_name` and `root`:
+
+    ``` bash
+    sudo cp /srv/auggie-smith-designs/deploy/nginx-new-site-template.conf \
+            /etc/nginx/sites-available/example
+    sudo nano /etc/nginx/sites-available/example
+    sudo ln -s /etc/nginx/sites-available/example /etc/nginx/sites-enabled/example
+    sudo nginx -t && sudo systemctl reload nginx
+    ```
+
+4.  `sudo certbot --nginx -d example.com -d www.example.com`
+
+A subdomain works the same way, e.g. `shop.auggie-smith-photography.com`
+with an `A` record for `shop` and its own `server_name`. If a site has
+its own backend like the order API, give it a different localhost port.

@@ -1,3 +1,10 @@
+# Quarto project
+*.Rproj
+
+# Quarto output
+_freeze/
+.quarto/
+
 # History files
 .Rhistory
 .Rapp.history
@@ -38,7 +45,6 @@ vignettes/*.pdf
 
 # R Environment Variables
 .Renviron
-.env
 
 # pkgdown site
 docs/
@@ -49,7 +55,17 @@ po/*~
 # RStudio Connect folder
 rsconnect/
 
-# compiled code 
-src/*.o
-src/*.so
-src/*.dll
+/.quarto/
+**/*.quarto_ipynb
+
+# Custom-order requests saved by the API
+orders/
+# Real API secrets
+*.env
+
+# Live catalog: edited on the server by the shop CMS (cms/app.R).
+# Created from data/catalog.seed.json on first render (R/ensure_catalog.R).
+data/catalog.json
+# Product photos uploaded through the CMS
+assets/products/*
+!assets/products/.gitkeep
