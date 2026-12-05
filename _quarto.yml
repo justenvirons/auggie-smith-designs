@@ -6,6 +6,7 @@ project:
     - data/catalog.json
   render:
     - "*.qmd"
+    - "!server-setup-guide.qmd"
 
 website:
   title: "Auggie Smith Designs"

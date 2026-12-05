@@ -99,14 +99,6 @@ R packages: `htmltools`, `jsonlite`, `knitr`, `rmarkdown`; for the API also `plu
 
 ## Deploying next to the photography site
 
-```bash
-sudo git clone https://github.com/justenvirons/auggie-smith-designs /srv/auggie-smith-designs
-cd /srv/auggie-smith-designs && quarto render
-sudo cp deploy/nginx-auggie-smith-designs.conf /etc/nginx/sites-available/auggie-smith-designs
-sudo ln -s /etc/nginx/sites-available/auggie-smith-designs /etc/nginx/sites-enabled/
-sudo certbot --nginx -d auggie-smith-designs.com -d www.auggie-smith-designs.com
-sudo nginx -t && sudo systemctl reload nginx
-```
-
-Point the domain's DNS at the same server first. The API service is optional until
-payments go live.
+Step-by-step instructions are in [`server-setup-guide.qmd`](server-setup-guide.qmd):
+DNS at hosting.com, nginx server block, HTTPS, Stripe keys, the API service, updates
+(`deploy/update.sh`), and adding more domains to the same server.
