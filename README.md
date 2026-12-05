@@ -111,7 +111,7 @@ Customers enter codes on Stripe's payment page ("Add promotion code"). To make a
 only discounts particular items:
 
 1. Run `STRIPE_SECRET_KEY=sk_... Rscript api/sync_stripe_products.R` once. It creates a
-   Stripe Product per catalog item and saves the ids into `data/catalog.json` (commit that).
+   Stripe Product per catalog item and saves the ids into `data/catalog.json` on the server (run it as `shiny`, see the setup guide).
    Run it again after adding products.
 2. In the Stripe dashboard: **Product catalog → Coupons → New**, pick percent or amount off,
    choose **Apply to specific products**, then add a customer-facing **promotion code**
@@ -131,6 +131,9 @@ R packages: `htmltools`, `jsonlite`, `knitr`, `rmarkdown`; for the API also `plu
 
 ## Deploying next to the photography site
 
-Step-by-step instructions are in [`server-setup-guide.qmd`](server-setup-guide.qmd):
-DNS at hosting.com, nginx server block, HTTPS, Stripe keys, the API service, updates
-(`deploy/update.sh`), and adding more domains to the same server.
+Every push to `main` deploys automatically through `.github/workflows/deploy.yml`
+(pull, render, restart the API on the server). `deploy/update.sh` is the manual fallback.
+
+Step-by-step server instructions are in [`server-setup-guide.qmd`](server-setup-guide.qmd):
+DNS at hosting.com, nginx server block, HTTPS, Stripe keys, the API service, the CMS,
+updates, and adding more domains to the same server.
