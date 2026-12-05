@@ -1,6 +1,6 @@
 ---
-title: "Auggie Smith Designs"
-pagetitle: "Handmade Crafts & Custom Orders"
+title: ""
+pagetitle: "Auggie Smith Designs: Handmade Crafts & Custom Orders"
 page-layout: full
 ---
 
