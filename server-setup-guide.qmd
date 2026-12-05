@@ -313,8 +313,8 @@ Notes:
 **Automatic.** Every push to `main` (including merging a pull request)
 runs `.github/workflows/deploy.yml`. It connects over SSH as the
 restricted `deploy` user, whose key can only run
-`/usr/local/sbin/deploy-auggie-smith-designs`: discard any rebuilt files
-git still tracks, pull, render, restart the API. Follow a run under the
+`/usr/local/sbin/deploy-auggie-smith-designs`: pull, render, restart
+the API. Follow a run under the
 repository's **Actions** tab, or start one by hand with **Run workflow**.
 
 Setup, once:
@@ -329,7 +329,7 @@ Setup, once:
     `known_hosts` line in the workflow (`ssh-keyscan -t ed25519
     195.88.24.132`).
 
-**Manual.** On the server:
+**Manual fallback.** On the server:
 
 ``` bash
 sudo /srv/auggie-smith-designs/deploy/update.sh

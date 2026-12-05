@@ -3,6 +3,8 @@
 
 # Quarto output (built on the server; never commit)
 _site/
+server-setup-guide.html
+server-setup-guide_files/
 _freeze/
 .quarto/
 
