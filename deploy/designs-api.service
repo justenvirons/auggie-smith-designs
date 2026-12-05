@@ -1,0 +1,16 @@
+# systemd unit for the order API.
+#   sudo cp deploy/designs-api.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now designs-api
+[Unit]
+Description=Auggie Smith Designs order API (plumber)
+After=network.target
+
+[Service]
+User=www-data
+WorkingDirectory=/srv/auggie-smith-designs
+EnvironmentFile=/etc/auggie-smith-designs/designs-api.env
+ExecStart=/usr/bin/Rscript api/run.R
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
