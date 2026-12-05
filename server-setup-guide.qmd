@@ -30,7 +30,7 @@ matching site from its own directory.
 | Static site | `/srv/auggie-smith-designs/_site` | Quarto-rendered shop |
 | Order API | `/srv/auggie-smith-designs/api` (port 8765, localhost only) | Stripe checkout, webhook, custom orders |
 | Secrets | `/etc/auggie-smith-designs/designs-api.env` | Stripe keys (never in git) |
-| Orders | `/srv/auggie-smith-designs/orders` | Custom-order requests and paid orders (JSON) |
+| Orders | `/var/lib/auggie-smith-designs/orders` (`ORDERS_DIR`) | Custom-order requests and paid orders (JSON) |
 | Shop CMS | `/srv/auggie-smith-designs/cms` (Shiny Server, `/designs-cms`) | Add, edit and remove items and categories; Publish Site |
 | Live catalog | `/srv/auggie-smith-designs/data/catalog.json` | Products and prices, edited by the CMS (not in git) |
 | Product photos | `/srv/auggie-smith-designs/assets/products` | Uploaded through the CMS (not in git) |
@@ -108,12 +108,14 @@ sudo quarto render
 ls _site            # index.html, shop.html, cart.html, ...
 ```
 
-The API writes order files, so give that one folder to `www-data`:
+The API writes order files. They live outside the project folder, so
+`quarto render` (run as `shiny`) never trips over a folder it can't
+read, and a redeploy never touches them:
 
 ``` bash
-sudo mkdir -p /srv/auggie-smith-designs/orders
-sudo chown www-data:www-data /srv/auggie-smith-designs/orders
-sudo chmod 750 /srv/auggie-smith-designs/orders
+sudo mkdir -p /var/lib/auggie-smith-designs/orders
+sudo chown www-data:www-data /var/lib/auggie-smith-designs/orders
+sudo chmod 750 /var/lib/auggie-smith-designs/orders
 ```
 
 ------------------------------------------------------------------------
@@ -177,6 +179,7 @@ Fill in:
     event `checkout.session.completed`, then copy its signing secret
     (`whsec_...`).
 -   `SITE_URL=https://www.auggie-smith-designs.com`
+-   `ORDERS_DIR=/var/lib/auggie-smith-designs/orders`
 -   `STRIPE_AUTOMATIC_TAX=false` until Stripe Tax is set up (see README).
 
 ------------------------------------------------------------------------
@@ -209,7 +212,7 @@ customOrderEndpoint: "/api/custom-order",
 
 Then run the update script (next section). Place a test order with
 Stripe's test card `4242 4242 4242 4242`; a file should appear in
-`/srv/auggie-smith-designs/orders/paid/`. When everything works, swap in
+`/var/lib/auggie-smith-designs/orders/paid/`. When everything works, swap in
 the `sk_live_...` key and a live-mode webhook secret, and restart:
 `sudo systemctl restart designs-api`.
 
@@ -234,11 +237,11 @@ photography CMS and is reached at
 
 **1. Give the site folder to the `shiny` user.** The CMS saves the
 catalog, stores photos and re-renders the site, and it runs as `shiny`.
-The order API keeps its own `orders/` folder.
+Orders are kept in `/var/lib/auggie-smith-designs/orders`, outside
+this folder.
 
 ``` bash
 sudo chown -R shiny:shiny /srv/auggie-smith-designs
-sudo chown -R www-data:www-data /srv/auggie-smith-designs/orders
 ```
 
 **2. Packages.** The photography CMS already needs these; this is a
@@ -307,7 +310,26 @@ Notes:
 
 ## Updating the site
 
-After changes are merged on GitHub:
+**Automatic.** Every push to `main` (including merging a pull request)
+runs `.github/workflows/deploy.yml`. It connects over SSH as the
+restricted `deploy` user, whose key can only run
+`/usr/local/sbin/deploy-auggie-smith-designs`: discard any rebuilt files
+git still tracks, pull, render, restart the API. Follow a run under the
+repository's **Actions** tab, or start one by hand with **Run workflow**.
+
+Setup, once:
+
+1.  On the server, the `deploy` user's `~/.ssh/authorized_keys` entry
+    is locked to that script with
+    `command="/usr/local/sbin/deploy-auggie-smith-designs",restrict`.
+2.  In GitHub: **Settings → Secrets and variables → Actions → New
+    repository secret**, name `DEPLOY_SSH_KEY`, value the private key
+    that matches that entry.
+3.  If the server's SSH host key ever changes, update the
+    `known_hosts` line in the workflow (`ssh-keyscan -t ed25519
+    195.88.24.132`).
+
+**Manual.** On the server:
 
 ``` bash
 sudo /srv/auggie-smith-designs/deploy/update.sh

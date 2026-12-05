@@ -14,6 +14,9 @@ cd "$SITE_DIR"
 
 as_site_user() { sudo -u "$SITE_USER" -H "$@"; }
 
+# Rebuilds change any built files git still tracks; drop those edits so the
+# pull can't be blocked by them.
+as_site_user git checkout -- _site 2>/dev/null || true
 as_site_user git pull --ff-only
 rm -rf _freeze .quarto
 # R/ensure_catalog.R (pre-render) creates data/catalog.json from the seed

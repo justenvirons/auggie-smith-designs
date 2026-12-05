@@ -1,7 +1,8 @@
 # Quarto project
 *.Rproj
 
-# Quarto output
+# Quarto output (built on the server; never commit)
+_site/
 _freeze/
 .quarto/
 
