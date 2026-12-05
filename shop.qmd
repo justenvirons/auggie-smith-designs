@@ -18,7 +18,7 @@ nav <- lapply(seq_len(nrow(cats)), function(i) {
   tags$a(href = paste0("#", cats$id[i]), class = "category-btn", cats$name[i])
 })
 tagList(
-  section_heading("Shop", "Every piece is made by hand in Oak Park, Illinois"),
+  section_heading("Shop", "Every piece is crafted in Oak Park, Illinois"),
   do.call(tags$div, c(list(class = "category-nav"), nav))
 )
 ```
