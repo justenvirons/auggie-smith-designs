@@ -1,6 +1,7 @@
 project:
   type: website
   output-dir: _site
+  pre-render: R/ensure_catalog.R
   resources:
     - assets/
     - data/catalog.json

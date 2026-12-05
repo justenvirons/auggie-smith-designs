@@ -31,6 +31,9 @@ matching site from its own directory.
 | Order API | `/srv/auggie-smith-designs/api` (port 8765, localhost only) | Stripe checkout, webhook, custom orders |
 | Secrets | `/etc/auggie-smith-designs/designs-api.env` | Stripe keys (never in git) |
 | Orders | `/srv/auggie-smith-designs/orders` | Custom-order requests and paid orders (JSON) |
+| Shop CMS | `/srv/auggie-smith-designs/cms` (Shiny Server, `/designs-cms`) | Add, edit and remove items and categories; Publish Site |
+| Live catalog | `/srv/auggie-smith-designs/data/catalog.json` | Products and prices, edited by the CMS (not in git) |
+| Product photos | `/srv/auggie-smith-designs/assets/products` | Uploaded through the CMS (not in git) |
 
 This guide assumes the photography setup is already done (git, R,
 Quarto, nginx and certbot installed). Commands run over SSH as a user
@@ -223,6 +226,85 @@ curl -s -X POST https://auggie-smith-designs.com/api/checkout \
 
 ------------------------------------------------------------------------
 
+## Step 11 — Shop CMS
+
+The shop CMS (`cms/app.R`) runs on the same Shiny Server as the
+photography CMS and is reached at
+`https://auggie-smith-designs.com/cms/`.
+
+**1. Give the site folder to the `shiny` user.** The CMS saves the
+catalog, stores photos and re-renders the site, and it runs as `shiny`.
+The order API keeps its own `orders/` folder.
+
+``` bash
+sudo chown -R shiny:shiny /srv/auggie-smith-designs
+sudo chown -R www-data:www-data /srv/auggie-smith-designs/orders
+```
+
+**2. Packages.** The photography CMS already needs these; this is a
+no-op if they are installed:
+
+``` bash
+sudo R -e "install.packages(c('shiny', 'bslib', 'DT', 'jsonlite'),
+  repos = 'https://cloud.r-project.org')"
+```
+
+**3. Login.** There is no default login. Put the credentials in the
+`shiny` user's R environment file (shared with the photography CMS):
+
+``` bash
+sudo -u shiny nano /home/shiny/.Renviron
+```
+
+``` bash
+CMS_USER=...
+CMS_PASS=...            # long and unique
+# Optional: a different login for the designs CMS only
+# DESIGNS_CMS_USER=...
+# DESIGNS_CMS_PASS=...
+```
+
+``` bash
+sudo chown shiny:shiny /home/shiny/.Renviron
+sudo chmod 600 /home/shiny/.Renviron
+```
+
+**4. Shiny Server.** Add a `/designs-cms` location next to the
+photography `/cms` one. `deploy/shiny-server.conf` is the complete file
+for both apps. It also binds Shiny Server to `127.0.0.1`, so the apps
+are only reachable through nginx (HTTPS), not on port 3838 directly.
+
+``` bash
+sudo cp /etc/shiny-server/shiny-server.conf /etc/shiny-server/shiny-server.conf.bak
+sudo cp /srv/auggie-smith-designs/deploy/shiny-server.conf /etc/shiny-server/shiny-server.conf
+sudo systemctl restart shiny-server
+```
+
+**5. nginx.** Certbot has edited the live server block, so do not copy
+the repository file over it. Open it and paste the two `/cms` blocks
+from `deploy/nginx-auggie-smith-designs.conf` into the `listen 443`
+server block, above `location /`:
+
+``` bash
+sudo nano /etc/nginx/sites-available/auggie-smith-designs
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+**6. Check.** `https://auggie-smith-designs.com/cms/` shows the login.
+Sign in, change something, click **Publish Site**, and the shop page
+shows the change.
+
+Notes:
+
+-   `data/catalog.json` is the live catalog and is not in git. It is
+    created from `data/catalog.seed.json` on the first render; after
+    that only the CMS changes it. Back it up together with
+    `assets/products/`.
+-   Run `api/sync_stripe_products.R` as `shiny` so the catalog keeps
+    its owner: `cd /srv/auggie-smith-designs && sudo -u shiny Rscript api/sync_stripe_products.R`.
+
+------------------------------------------------------------------------
+
 ## Updating the site
 
 After changes are merged on GitHub:
@@ -231,8 +313,10 @@ After changes are merged on GitHub:
 sudo /srv/auggie-smith-designs/deploy/update.sh
 ```
 
-It pulls, clears the Quarto cache, re-renders, restarts the API and
-reloads nginx.
+It pulls and re-renders as the `shiny` user (so the CMS can keep
+writing), clears the Quarto cache, restarts the API and reloads nginx.
+Catalog edits and photos from the CMS are not in git, so a pull never
+touches them.
 
 ------------------------------------------------------------------------
 

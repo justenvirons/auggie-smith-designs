@@ -26,6 +26,16 @@ picsum_url <- function(seed, w, h) {
   sprintf("https://picsum.photos/seed/%s/%d/%d", seed, w, h)
 }
 
+#' Product photo: the file uploaded through the CMS (assets/products/),
+#' or a placeholder from the product's seed when there isn't one yet.
+product_image_url <- function(p, w, h) {
+  img <- p$image
+  if (!is.null(img) && length(img) == 1 && !is.na(img) && nzchar(img)) {
+    return(paste0("/assets/products/", utils::URLencode(img)))
+  }
+  picsum_url(p$seed, w, h)
+}
+
 # ── Layout helpers (same look as the photography site) ────────────────────────
 
 hero_section <- function(seed, name, tagline, cta_label, cta_href,
@@ -70,9 +80,9 @@ product_card <- function(p) {
   tags$div(
     class = "product-card",
     tags$a(
-      href = picsum_url(p$seed, 1600L, 1200L), class = "lightbox",
+      href = product_image_url(p, 1600L, 1200L), class = "lightbox",
       `data-gallery` = p$category, title = p$name,
-      tags$img(src = picsum_url(p$seed, 800L, 600L), alt = p$name, loading = "lazy")
+      tags$img(src = product_image_url(p, 800L, 600L), alt = p$name, loading = "lazy")
     ),
     tags$div(
       class = "product-body",
@@ -91,6 +101,7 @@ product_card <- function(p) {
 }
 
 product_grid <- function(products) {
+  if (is.null(products) || nrow(products) == 0) return(NULL)
   cards <- lapply(seq_len(nrow(products)), function(i) product_card(products[i, ]))
   do.call(tags$div, c(list(class = "product-grid"), cards))
 }

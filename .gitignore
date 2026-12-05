@@ -62,3 +62,10 @@ rsconnect/
 orders/
 # Real API secrets
 *.env
+
+# Live catalog: edited on the server by the shop CMS (cms/app.R).
+# Created from data/catalog.seed.json on first render (R/ensure_catalog.R).
+data/catalog.json
+# Product photos uploaded through the CMS
+assets/products/*
+!assets/products/.gitkeep
