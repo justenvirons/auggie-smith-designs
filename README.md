@@ -31,7 +31,7 @@ assets/js/config.js    public settings: checkout mode, API endpoints
 assets/js/cart.js      cart, checkout, custom-order form
 api/plumber.R          order API: /checkout, /stripe-webhook, /custom-order
 api/sync_stripe_products.R  creates Stripe Products so coupons can target items
-deploy/                nginx block, systemd unit, env example
+deploy/                the live server config files and steps to recreate them (deploy/README.md)
 ```
 
 ## Editing products: the shop CMS
@@ -133,6 +133,9 @@ R packages: `htmltools`, `jsonlite`, `knitr`, `rmarkdown`; for the API also `plu
 
 Every push to `main` deploys automatically through `.github/workflows/deploy.yml`
 (pull, render, restart the API on the server). `deploy/update.sh` is the manual fallback.
+
+[`deploy/README.md`](deploy/README.md) lists the config files as they run on the server
+today, where each one is installed, and the commands that recreate the setup.
 
 Step-by-step server instructions are in [`server-setup-guide.qmd`](server-setup-guide.qmd):
 DNS at hosting.com, nginx server block, HTTPS, Stripe keys, the API service, the CMS,
