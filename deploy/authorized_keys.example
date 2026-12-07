@@ -1,0 +1,9 @@
+# /home/deploy/.ssh/authorized_keys  (deploy:deploy, mode 600; ~/.ssh is 700)
+#
+# One line per site. "restrict" turns off forwarding and terminals, and
+# command= means the key can only ever run that deploy script, whatever the
+# GitHub workflow sends. Replace the key with the PUBLIC half of the key
+# whose private half is the repository secret DEPLOY_SSH_KEY.
+restrict,command="sudo -n /usr/local/sbin/deploy-auggie-smith-designs" ssh-ed25519 AAAA...replace_with_public_key... github-actions deploy auggie-smith-designs
+# The photography site's key lives in the same file:
+# restrict,command="sudo -n /usr/local/sbin/deploy-auggie-smith-photography" ssh-ed25519 AAAA... github-actions deploy auggie-smith-photography

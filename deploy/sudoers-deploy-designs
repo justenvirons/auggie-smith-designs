@@ -1,0 +1,10 @@
+# /etc/sudoers.d/91-deploy-designs  (root:root, mode 440)
+#
+# Lets the restricted "deploy" user run the two deploy scripts as root, and
+# nothing else. Install with visudo so a typo can't lock sudo:
+#   sudo visudo -cf deploy/sudoers-deploy-designs
+#   sudo install -o root -g root -m 440 deploy/sudoers-deploy-designs /etc/sudoers.d/91-deploy-designs
+#
+# The second line belongs to the photography site, which shares this file.
+deploy ALL=(root) NOPASSWD: /usr/local/sbin/deploy-auggie-smith-designs
+deploy ALL=(root) NOPASSWD: /usr/local/sbin/deploy-auggie-smith-photography

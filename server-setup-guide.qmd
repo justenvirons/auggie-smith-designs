@@ -20,7 +20,7 @@ matching site from its own directory.
 
 | Domain | nginx file | Site directory |
 |------------------------|------------------------|------------------------|
-| auggie-smith-photography.com | `/etc/nginx/sites-available/auggie-smith` | `/srv/auggie-smith-photography/_site` |
+| auggie-smith-photography.com | `/etc/nginx/sites-available/auggie-smith-photography` | `/srv/auggie-smith-photography/_site` |
 | auggie-smith-designs.com | `/etc/nginx/sites-available/auggie-smith-designs` | `/srv/auggie-smith-designs/_site` |
 
 **Designs site components**
@@ -38,6 +38,11 @@ matching site from its own directory.
 This guide assumes the photography setup is already done (git, R,
 Quarto, nginx and certbot installed). Commands run over SSH as a user
 with sudo.
+
+This guide walks through the setup in the order it was first done and
+explains each step. For the exact files that run on the server today,
+and a short list of commands that recreates that setup, see
+[`deploy/README.md`](deploy/README.md).
 
 ------------------------------------------------------------------------
 
@@ -122,25 +127,30 @@ sudo chmod 750 /var/lib/auggie-smith-designs/orders
 
 ## Step 5 — Configure nginx
 
-The repository ships the server block in
-`deploy/nginx-auggie-smith-designs.conf`. It serves `_site` and forwards
-`/api/` (including the Stripe webhook at `/api/stripe-webhook`) to the
-order API on `127.0.0.1:8765`.
+The repository ships the server blocks in
+`deploy/nginx-auggie-smith-designs.conf`, exactly as they run on the
+server: an HTTPS block that serves `_site`, forwards `/api/` (including
+the Stripe webhook at `/api/stripe-webhook`) to the order API on
+`127.0.0.1:8765` and `/cms/` to the shop CMS, plus a port-80 block that
+redirects to HTTPS.
+
+That file names the HTTPS certificate, so nginx rejects it until the
+certificate exists. Do Step 6 first, then:
 
 ``` bash
 sudo cp /srv/auggie-smith-designs/deploy/nginx-auggie-smith-designs.conf \
         /etc/nginx/sites-available/auggie-smith-designs
 
-sudo ln -s /etc/nginx/sites-available/auggie-smith-designs \
-           /etc/nginx/sites-enabled/auggie-smith-designs
+sudo ln -sf /etc/nginx/sites-available/auggie-smith-designs \
+            /etc/nginx/sites-enabled/auggie-smith-designs
 
 sudo nginx -t
 sudo systemctl reload nginx
 ```
 
-Visit `http://auggie-smith-designs.com`: the shop should load over plain
-HTTP. The photography site is untouched because its block only answers
-for `auggie-smith-photography.com`.
+Visit `https://auggie-smith-designs.com`: the shop should load. The
+photography site is untouched because its block only answers for
+`auggie-smith-photography.com`.
 
 ------------------------------------------------------------------------
 
@@ -149,13 +159,14 @@ for `auggie-smith-photography.com`.
 DNS from Step 1 must already resolve to the server.
 
 ``` bash
-sudo certbot --nginx \
+sudo certbot certonly --nginx \
   -d auggie-smith-designs.com \
   -d www.auggie-smith-designs.com
 ```
 
-Certbot adds the `listen 443 ssl` lines and an HTTP → HTTPS redirect to
-the designs block, and renews automatically with the photography
+`certonly` gets the certificate without editing any nginx file (the
+repository file from Step 5 already has the `listen 443 ssl` lines and
+the HTTP → HTTPS redirect). It renews automatically with the photography
 certificate. Check renewal with `sudo certbot renew --dry-run`.
 
 ------------------------------------------------------------------------
@@ -185,6 +196,9 @@ Fill in:
 ------------------------------------------------------------------------
 
 ## Step 8 — Start the order API
+
+The unit starts the API with `/usr/local/bin/Rscript`, which is where R
+lives on this server.
 
 ``` bash
 sudo cp /srv/auggie-smith-designs/deploy/designs-api.service \
@@ -283,14 +297,12 @@ sudo cp /srv/auggie-smith-designs/deploy/shiny-server.conf /etc/shiny-server/shi
 sudo systemctl restart shiny-server
 ```
 
-**5. nginx.** Certbot has edited the live server block, so do not copy
-the repository file over it. Open it and paste the two `/cms` blocks
-from `deploy/nginx-auggie-smith-designs.conf` into the `listen 443`
-server block, above `location /`:
+**5. nginx.** The two `/cms` blocks are already part of
+`deploy/nginx-auggie-smith-designs.conf` from Step 5, so there is
+nothing more to add. Also keep port 3838 closed to the internet:
 
 ``` bash
-sudo nano /etc/nginx/sites-available/auggie-smith-designs
-sudo nginx -t && sudo systemctl reload nginx
+sudo ufw deny 3838/tcp
 ```
 
 **6. Check.** `https://auggie-smith-designs.com/cms/` shows the login.
@@ -321,7 +333,11 @@ Setup, once:
 
 1.  On the server, the `deploy` user's `~/.ssh/authorized_keys` entry
     is locked to that script with
-    `command="/usr/local/sbin/deploy-auggie-smith-designs",restrict`.
+    `restrict,command="sudo -n /usr/local/sbin/deploy-auggie-smith-designs"`,
+    and `/etc/sudoers.d/91-deploy-designs` lets `deploy` run only that
+    script as root. The script, the sudo rule and an example key line
+    are in `deploy/`; the commands to install them are in
+    [`deploy/README.md`](deploy/README.md), part 7.
 2.  In GitHub: **Settings → Secrets and variables → Actions → New
     repository secret**, name `DEPLOY_SSH_KEY`, value the private key
     that matches that entry.

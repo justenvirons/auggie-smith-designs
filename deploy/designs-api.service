@@ -1,6 +1,12 @@
-# systemd unit for the order API.
+# /etc/systemd/system/designs-api.service
+#
+# systemd unit for the order API (plumber on 127.0.0.1:8765).
 #   sudo cp deploy/designs-api.service /etc/systemd/system/
 #   sudo systemctl daemon-reload && sudo systemctl enable --now designs-api
+#
+# Rscript is /usr/local/bin/Rscript on this server (a link to
+# /opt/R/4.2.3/bin/Rscript, the R that Posit Connect also uses). There is no
+# /usr/bin/Rscript. Check with `which Rscript` before reusing this elsewhere.
 [Unit]
 Description=Auggie Smith Designs order API (plumber)
 After=network.target
@@ -9,7 +15,7 @@ After=network.target
 User=www-data
 WorkingDirectory=/srv/auggie-smith-designs
 EnvironmentFile=/etc/auggie-smith-designs/designs-api.env
-ExecStart=/usr/bin/Rscript api/run.R
+ExecStart=/usr/local/bin/Rscript api/run.R
 Restart=on-failure
 
 [Install]
